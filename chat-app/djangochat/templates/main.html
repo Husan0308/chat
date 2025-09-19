@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{room}} - DjChat</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background: #f0f2f5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+/* Header */
+h2 {
+  color: #075e54;
+  margin-bottom: 15px;
+  font-size: 1.5rem;
+}
+
+/* Chat area */
+#display {
+  background: #e5ddd5;
+  width: 100%;
+  max-width: 600px;
+  height: 500px;
+  border-radius: 12px;
+  padding: 15px;
+  overflow-y:scroll;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Messages */
+.message {
+  max-width: 70%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  position: relative;
+  word-wrap: break-word;
+}
+
+.message.sent {
+  align-self: flex-end;
+  background: #dcf8c6;
+  border-bottom-right-radius: 4px;
+}
+
+.message.received {
+  align-self: flex-start;
+  background: #fff;
+  border-bottom-left-radius: 4px;
+}
+
+.message .user {
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 3px;
+  display: block;
+}
+
+.message .time {
+  font-size: 0.75rem;
+  color: #999;
+  margin-top: 4px;
+  text-align: right;
+}
+
+/* Input area */
+.chat-input {
+  width: 100%;
+  max-width: 600px;
+  margin-top: 10px;
+  display: flex;
+  background: #fff;
+  border-radius: 25px;
+  padding: 6px 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+.chat-input input[type=text] {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 10px 12px;
+  border-radius: 20px;
+  font-size: 0.95rem;
+}
+
+.chat-input input[type=submit] {
+  background: #075e54;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 10px 18px;
+  margin-left: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.chat-input input[type=submit]:hover {
+  background: #054a44;
+}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+
+  <a href="{% url 'home' %}" style="position:absolute; top:20px; left:20px; text-decoration:none; color:#075e54; font-weight:600;">&larr; Back</a>
+
+<h2>{{room}} - DjChat</h2>
+
+<div id="display"></div>
+
+<!-- Input -->
+<div class="chat-input">
+  <form id="post-form" style="display:flex; width:100%;">
+      {% csrf_token %}
+      <input type="hidden" name="username" id="username" value="{{username}}"/>
+      <input type="hidden" name="room_id" id="room_id" value="{{room_details.id}}"/>
+      <input type="text" name="message" id="message" placeholder="Write message..." autocomplete="off"/>
+      <input type="submit" value="Send">
+  </form>
+</div>
+
+<script>
+$(document).ready(function(){
+
+  // Har 1 sekundda xabarlarni olib kelish
+  setInterval(function () {
+  $.ajax({
+    type: "GET",
+    url: "/getMessages/{{room}}/",
+    success: function (response) {
+      let currentMessages = $("#display .message").length;
+      if (response.messages.length > currentMessages) {
+        // Append only new messages
+        for (let i = currentMessages; i < response.messages.length; i++) {
+          let msg = response.messages[i];
+          let align = msg.user === "{{username}}" ? "sent" : "received";
+          let temp = `<div class="message ${align}">
+                        <span class="user">${msg.user}</span>
+                        <p>${msg.value}</p>
+                        <span class="time">${msg.date}</span>
+                      </div>`;
+          $("#display").append(temp);
+        }
+        // Auto-scroll only when new messages arrive
+        $("#display").scrollTop($("#display")[0].scrollHeight);
+      }
+    },
+    error: function () {
+      console.error("Something went wrong!");
+    },
+  });
+}, 1000);
+
+
+  // Xabar yuborish
+  $(document).on('submit','#post-form',function(e){
+    e.preventDefault();
+    $.ajax({
+      type:'POST',
+      url:'/send',
+      data:{
+          username:$('#username').val(),
+          room_id:$('#room_id').val(),
+          message:$('#message').val(),
+          csrfmiddlewaretoken:$('input[name=csrfmiddlewaretoken]').val(),
+      }
+    });
+    $('#message').val('');
+  });
+
+});
+</script>
+
+</body>
+</html>
